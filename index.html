@@ -28,6 +28,13 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
 .btn{display:block;width:100%;padding:14px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-t);font:inherit;font-weight:700;text-align:center;text-decoration:none;margin-top:8px}
 .btn.sub2{background:var(--card);color:var(--text);border:1px solid var(--line)}
 .note{font-size:13px;color:var(--muted)}
+.payrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.paybtn{display:flex;align-items:center;justify-content:center;min-height:46px;padding:10px 8px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:14px;font-weight:700;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.paybtn:active{opacity:.85}
+#tossPay{background:#0064ff;border-color:#0064ff;color:#fff}
+#kakaoPay{background:#fee500;border-color:#fee500;color:#191600}
+#copyAcc{grid-column:1/-1}
+.payhint{font-size:12px;color:var(--muted);text-align:center;min-height:17px;margin-top:6px}
 .err{color:var(--accent);font-size:13px;min-height:18px;margin-top:6px}
 </style>
 </head>
@@ -59,10 +66,17 @@ input,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radiu
   <div class="card" style="margin-top:20px">
     <div class="name">입금 안내</div>
     <div class="note">주문 확인 후 연락드립니다.<br>농협 3510938350703 (예금주: 박만호)<br>사과는 택배비 포함 가격이에요.<br>사과즙은 택배비 5,000원이 따로 붙고, 3박스까지 한 번에 보내드려요.</div>
+    <div class="payrow">
+      <a class="paybtn" id="tossPay" href="supertoss://send?bank=NH농협&amp;accountNo=3510938350703">토스로 송금하기</a>
+      <a class="paybtn" id="kakaoPay" href="kakaopay://money/to/bank?bank_code=011&amp;bank_account_number=3510938350703">카카오페이로 송금하기</a>
+      <button class="paybtn" id="copyAcc" type="button">계좌번호 복사</button>
+    </div>
+    <div class="payhint" id="payhint">수량을 고르면 합계 금액이 자동으로 들어가요.</div>
   </div>
 </div>
 <script>
 var FARM_PHONE="01083794689";
+var ACC="3510938350703";
 var items=[
  {n:"사과(부사) 1박스 5kg (12~13과 · 특대과)",l:"사과(부사) 1박스 5kg<br>(12~13과 · 특대과)",d:"올해 갓 딴 사과 · 택배비 포함",p:45000},
  {n:"사과(부사) 1박스 5kg (14~15과 · 대과)",l:"사과(부사) 1박스 5kg<br>(14~15과 · 대과)",d:"올해 갓 딴 사과 · 택배비 포함",p:40000},
@@ -84,6 +98,13 @@ function render(){
   var sh=ship();s+=sh;
   document.getElementById("sum").textContent=fmt(s);
   document.getElementById("shipnote").textContent=sh?"사과즙 택배비 "+fmt(sh)+" 포함":"";
+  syncPay(s);
+}
+function syncPay(total){
+  var amt=total>0?"&amount="+total:"";
+  document.getElementById("tossPay").setAttribute("href","supertoss://send?bank=NH농협&accountNo="+ACC+amt);
+  document.getElementById("kakaoPay").setAttribute("href","kakaopay://money/to/bank?bank_code=011&bank_account_number="+ACC+amt);
+  document.getElementById("payhint").textContent=total>0?"합계 "+fmt(total)+"원이 송금 금액에 자동으로 들어가요.":"수량을 고르면 합계 금액이 자동으로 들어가요.";
 }
 list.addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
@@ -110,6 +131,19 @@ document.getElementById("copy").addEventListener("click",function(){
   var done=function(){document.getElementById("err").textContent="복사됐어요. 카톡이나 문자에 붙여넣어 보내주세요."};
   try{navigator.clipboard.writeText(t).then(done,function(){prompt("복사해서 보내주세요",t)})}catch(x){prompt("복사해서 보내주세요",t)}
 });
+document.getElementById("copyAcc").addEventListener("click",function(){
+  var hint=document.getElementById("payhint");
+  var done=function(){hint.textContent="계좌번호가 복사됐어요.";setTimeout(function(){syncPayHint()},2500)};
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ACC).then(done,function(){window.prompt("계좌번호를 복사해 주세요",ACC)});
+    }else{window.prompt("계좌번호를 복사해 주세요",ACC)}
+  }catch(x){window.prompt("계좌번호를 복사해 주세요",ACC)}
+});
+function syncPayHint(){
+  var s=0;items.forEach(function(it,i){s+=it.p*q[i]});s+=ship();
+  document.getElementById("payhint").textContent=s>0?"합계 "+fmt(s)+"원이 송금 금액에 자동으로 들어가요.":"수량을 고르면 합계 금액이 자동으로 들어가요.";
+}
 render();
 </script>
 </body>
